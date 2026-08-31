@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Motorle - Diagnosi in officina</title>
+  <style>
+    :root {
+      --ink: #14191d;
+      --muted: #6a7379;
+      --steel: #2f3e46;
+      --dark: #11191f;
+      --metal: #e8e3d8;
+      --paper: #fffaf0;
+      --card: rgba(255, 250, 240, .95);
+      --line: #cbbda8;
+      --hazard: #f3b23d;
+      --rubber: #242424;
+      --oil: #0d1114;
+      --green: #25815a;
+      --red: #bb4638;
+      --blue: #4e768d;
+      --shadow: 0 20px 70px rgba(25, 18, 10, .16);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        linear-gradient(90deg, rgba(17, 25, 31, .08) 1px, transparent 1px) 0 0 / 58px 58px,
+        linear-gradient(rgba(17, 25, 31, .06) 1px, transparent 1px) 0 0 / 58px 58px,
+        radial-gradient(circle at 14% 16%, rgba(243, 178, 61, .24), transparent 26%),
+        radial-gradient(circle at 94% 74%, rgba(78, 118, 141, .22), transparent 28%),
+        linear-gradient(135deg, #f3eadc 0%, #eef2ef 52%, #f8f0df 100%);
+    }
+
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .topbar {
+      min-height: 82px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
+      padding: 12px clamp(16px, 4vw, 48px);
+      color: #fff6e8;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px) 0 0 / 20px 20px,
+        linear-gradient(90deg, var(--dark), var(--steel));
+      border-bottom: 6px solid var(--hazard);
+      box-shadow: 0 8px 24px rgba(0,0,0,.2);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      justify-self: center;
+      gap: 12px;
+      font-weight: 950;
+      font-size: clamp(1.55rem, 3vw, 2.35rem);
+      letter-spacing: 0;
+    }
+
+    .brand-mark {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: var(--dark);
+      background: #fff4da;
+      border: 3px solid #d5a84e;
+      box-shadow: inset 0 -5px 0 rgba(0,0,0,.12);
+    }
+
+    .icon-button, .tool-button, .primary, .ghost, .select-case {
+      border-radius: 8px;
+      transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+    }
+
+    .icon-button:hover, .tool-button:hover, .primary:hover, .ghost:hover {
+      transform: translateY(-1px);
+    }
+
+    .icon-button {
+      width: 46px;
+      height: 46px;
+      border: 1px solid rgba(255,246,232,.34);
+      color: #fff6e8;
+      background: rgba(255,255,255,.08);
+      display: grid;
+      place-items: center;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: end;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .tool-button {
+      border: 1px solid #c4b195;
+      background: #f8edda;
+      color: var(--dark);
+      padding: 10px 11px;
+      font-weight: 850;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .layout {
+      width: min(1240px, calc(100% - 28px));
+      margin: 30px auto 40px;
+      display: grid;
+      grid-template-columns: 306px minmax(0, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .side-panel, .game-card, .result-panel, .menu-drawer {
+      background: var(--card);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      border-radius: 8px;
+    }
+
+    .side-panel {
+      overflow: hidden;
+      position: sticky;
+      top: 106px;
+    }
+
+    .garage-visual {
+      min-height: 170px;
+      padding: 14px;
+      display: grid;
+      place-items: center;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.05) 25%, transparent 25%) 0 0 / 18px 18px,
+        #283942;
+      border-bottom: 5px solid var(--hazard);
+    }
+
+    .garage-svg {
+      width: 100%;
+      max-width: 246px;
+      height: auto;
+      display: block;
+    }
+
+    .panel-body {
+      padding: 16px;
+      display: grid;
+      gap: 15px;
+    }
+
+    .panel-title {
+      margin: 0;
+      color: var(--muted);
+      font-size: .82rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      font-weight: 850;
+    }
+
+    .rank-card {
+      padding: 14px;
+      border: 1px solid #d8c7ac;
+      background:
+        linear-gradient(90deg, rgba(243,178,61,.18), transparent),
+        #fff4dc;
+      border-radius: 8px;
+    }
+
+    .rank-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .rank-name {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 950;
+      color: #533c19;
+    }
+
+    .rank-next {
+      margin: 0;
+      color: #715526;
+      font-size: .78rem;
+      font-weight: 800;
+      text-align: right;
+    }
+
+    .streak-track {
+      height: 16px;
+      overflow: hidden;
+      border: 1px solid #b99551;
+      border-radius: 999px;
+      background: #ded2bf;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,.18);
+    }
+
+    .streak-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: repeating-linear-gradient(135deg, var(--hazard) 0 14px, var(--rubber) 14px 28px);
+      transition: width .35s ease;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .stat {
+      min-height: 82px;
+      border: 1px solid #e2d3bd;
+      border-radius: 8px;
+      background: #fff7e8;
+      padding: 10px;
+      display: grid;
+      align-content: center;
+      gap: 4px;
+    }
+
+    .stat strong {
+      font-size: 1.55rem;
+      line-height: 1;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: .78rem;
+      font-weight: 750;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .archive {
+      display: none;
+      gap: 8px;
+    }
+
+    .archive.open { display: grid; }
+
+    .select-case {
+      width: 100%;
+      border: 1px solid #c4b195;
+      background: #fffdf8;
+      color: var(--ink);
+      padding: 11px 10px;
+    }
+
+    .game-card {
+      padding: clamp(18px, 4vw, 38px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .game-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 14px;
+      background: repeating-linear-gradient(135deg, var(--hazard) 0 18px, var(--oil) 18px 36px);
+    }
+
+    .game-card::after {
+      content: "";
+      position: absolute;
+      right: -72px;
+      top: 56px;
+      width: 190px;
+      height: 190px;
+      border: 22px solid rgba(47,62,70,.08);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .case-header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      padding-top: 14px;
+      margin-bottom: 18px;
+      position: relative;
+      z-index: 1;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+
+    h1 {
+      margin-bottom: 6px;
+      font-size: clamp(1.9rem, 4vw, 3.2rem);
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-bottom: 0;
+      font-weight: 750;
+    }
+
+    .badge {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid #d4b16b;
+      background: #fff1c8;
+      color: #654713;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-weight: 950;
+      white-space: nowrap;
+    }
+
+    .clue-stack {
+      display: grid;
+      gap: 10px;
+      margin: 22px 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .clue {
+      min-height: 64px;
+      border-radius: 8px;
+      border: 1px solid #b8cbd1;
+      background:
+        linear-gradient(90deg, rgba(78,118,141,.08), transparent),
+        #eef6f7;
+      display: grid;
+      align-items: center;
+      padding: 13px 16px;
+      color: #203f4b;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+
+    .clue.locked {
+      color: transparent;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,.22), rgba(255,255,255,.7), rgba(255,255,255,.22)) 0 0 / 220px 100% no-repeat,
+        #e7edf0;
+      border-style: dashed;
+      animation: scan 2.4s linear infinite;
+      user-select: none;
+    }
+
+    @keyframes scan {
+      from { background-position: -240px 0, 0 0; }
+      to { background-position: calc(100% + 240px) 0, 0 0; }
+    }
+
+    .attempts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 36px;
+      align-items: center;
+      margin-bottom: 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .attempt {
+      border-radius: 8px;
+      padding: 7px 9px;
+      background: #f2e5d1;
+      border: 1px solid #d9c5a8;
+      color: #563f27;
+      font-size: .9rem;
+      font-weight: 850;
+    }
+
+    .attempt.good {
+      color: #fff;
+      background: var(--green);
+      border-color: var(--green);
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: stretch;
+      margin-top: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    input {
+      min-height: 56px;
+      border: 1px solid #b8c8ce;
+      border-radius: 8px;
+      padding: 0 15px;
+      background: #fff;
+      color: var(--ink);
+      outline: none;
+      font-weight: 750;
+    }
+
+    input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 4px rgba(78,118,141,.16);
+    }
+
+    .primary {
+      min-height: 56px;
+      border: 0;
+      background: var(--green);
+      color: #fff;
+      padding: 0 22px;
+      font-weight: 950;
+      box-shadow: 0 8px 18px rgba(37,129,90,.25);
+    }
+
+    .primary:disabled, input:disabled {
+      opacity: .62;
+      cursor: not-allowed;
+    }
+
+    .ghost {
+      border: 1px solid #c4b195;
+      background: #fffaf2;
+      color: var(--dark);
+      min-height: 42px;
+      padding: 0 12px;
+      font-weight: 850;
+    }
+
+    .message {
+      min-height: 28px;
+      margin: 0;
+      color: var(--muted);
+      font-weight: 850;
+      position: relative;
+      z-index: 1;
+    }
+
+    .message.error { color: var(--red); }
+    .message.success { color: var(--green); }
+
+    .result-panel {
+      display: none;
+      margin-top: 16px;
+      padding: 16px;
+      background: #f7ead6;
+      position: relative;
+      z-index: 1;
+    }
+
+    .result-panel.open { display: block; }
+    .result-panel h3 { margin-bottom: 6px; font-size: 1.12rem; }
+    .result-panel p { margin-bottom: 0; color: #4c3b25; line-height: 1.48; }
+
+    .footnote {
+      color: var(--muted);
+      font-size: .9rem;
+      margin: 20px 0 0;
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .menu-drawer {
+      position: fixed;
+      left: 18px;
+      top: 98px;
+      width: min(340px, calc(100% - 36px));
+      padding: 15px;
+      z-index: 20;
+      display: none;
+    }
+
+    .menu-drawer.open { display: grid; gap: 10px; }
+    .menu-drawer h2 { margin-bottom: 2px; font-size: 1.14rem; }
+    .menu-drawer p { color: var(--muted); margin-bottom: 0; line-height: 1.45; }
+
+    @media (max-width: 900px) {
+      .topbar { grid-template-columns: auto 1fr auto; }
+      .brand { justify-self: start; }
+      .toolbar .tool-button span { display: none; }
+      .layout { grid-template-columns: 1fr; margin-top: 18px; }
+      .side-panel { position: static; order: 2; }
+      .game-card { order: 1; }
+      .case-header { align-items: start; flex-direction: column; }
+    }
+
+    @media (max-width: 540px) {
+      .topbar { padding-inline: 12px; gap: 10px; }
+      .brand { font-size: 1.35rem; }
+      .brand-mark { width: 38px; height: 38px; }
+      .input-row { grid-template-columns: 1fr; }
+      .primary { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-button" id="menuButton" aria-label="Apri menu" title="Menu">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+    </button>
+
+    <div class="brand" aria-label="Motorle">
+      <span>Motorle</span>
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+          <path d="M9 22l9-9 4 4-9 9H9v-4Z" fill="#314653"/>
+          <path d="M20 7l5 5M7 25l-2 2" stroke="#f3b23d" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </span>
+    </div>
+
+    <nav class="toolbar" aria-label="Strumenti">
+      <button class="tool-button" id="statsJump" title="Statistiche">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <path d="M5 19V9m7 10V5m7 14v-7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <span>Stats</span>
+      </button>
+      <button class="tool-button" id="archiveToggle" title="Archivio">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <path d="M5 5h14v14H5zM8 9h8M8 13h5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Archivio</span>
+      </button>
+    </nav>
+  </header>
+
+  <aside class="menu-drawer" id="menuDrawer" aria-live="polite">
+    <h2>Come si gioca</h2>
+    <p>Leggi il problema del cliente e prova a diagnosticare il guasto. Ogni risposta sbagliata sblocca un altro indizio. Puoi lasciare vuoto e premere Invio per chiedere solo un nuovo controllo.</p>
+    <button class="ghost" id="closeMenu">Chiudi</button>
+  </aside>
+
+  <main class="layout">
+    <aside class="side-panel" id="statsPanel">
+      <div class="garage-visual" aria-hidden="true">
+        <svg class="garage-svg" viewBox="0 0 280 170" role="img">
+          <title>Officina con auto sul ponte</title>
+          <rect width="280" height="170" rx="8" fill="#263740"/>
+          <path d="M12 132h256" stroke="#f3b23d" stroke-width="5" stroke-linecap="round"/>
+          <path d="M38 132V44h14v88M228 132V44h14v88" stroke="#d6e0df" stroke-width="6"/>
+          <path d="M47 55h190" stroke="#d6e0df" stroke-width="6" stroke-linecap="round"/>
+          <path d="M73 99c8-20 23-31 48-31h43c20 0 34 10 48 31l13 4v20H62v-20l11-4Z" fill="#f8efe0"/>
+          <path d="M99 69h64c14 0 24 8 35 25H75c7-14 14-22 24-25Z" fill="#4c7187"/>
+          <circle cx="96" cy="124" r="15" fill="#151d22"/>
+          <circle cx="96" cy="124" r="6" fill="#c9d4d3"/>
+          <circle cx="187" cy="124" r="15" fill="#151d22"/>
+          <circle cx="187" cy="124" r="6" fill="#c9d4d3"/>
+          <path d="M25 25h64" stroke="#f3b23d" stroke-width="7" stroke-linecap="round"/>
+          <path d="M203 25h50M203 39h33" stroke="#f3b23d" stroke-width="7" stroke-linecap="round"/>
+          <path d="M132 29l-15 15m15 0-15-15" stroke="#fffaf2" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <div class="panel-body">
+        <p class="panel-title">Bacheca officina</p>
+
+        <section class="rank-card" aria-live="polite">
+          <div class="rank-head">
+            <p class="rank-name" id="rankName">Apprendista</p>
+            <p class="rank-next" id="rankNext">0 / 3</p>
+          </div>
+          <div class="streak-track" aria-label="Barra streak">
+            <div class="streak-fill" id="streakFill"></div>
+          </div>
+        </section>
+
+        <div class="stat-grid" aria-live="polite">
+          <div class="stat"><strong id="played">0</strong><span>casi aperti</span></div>
+          <div class="stat"><strong id="wins">0</strong><span>riparati</span></div>
+          <div class="stat"><strong id="streak">0</strong><span>serie giusta</span></div>
+          <div class="stat"><strong id="accuracy">0%</strong><span>precisione</span></div>
+        </div>
+
+        <div class="tabs">
+          <button class="tool-button" id="resetStats" title="Azzera statistiche">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            Reset
+          </button>
+          <button class="tool-button" id="newCase" title="Nuovo caso">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            Caso
+          </button>
+        </div>
+
+        <div class="archive" id="archivePanel">
+          <p class="panel-title">Archivio 100 clienti</p>
+          <select class="select-case" id="caseSelect" aria-label="Scegli caso"></select>
+        </div>
+      </div>
+    </aside>
+
+    <section class="game-card" aria-labelledby="gameTitle">
+      <div class="case-header">
+        <div>
+          <h1 id="gameTitle">Qual è la diagnosi?</h1>
+          <p class="subtitle" id="caseName">Caso officina</p>
+        </div>
+        <div class="badge" id="attemptText">0 / 5 controlli</div>
+      </div>
+
+      <div class="clue-stack" id="clues" aria-live="polite"></div>
+      <div class="attempts" id="attempts" aria-label="Risposte provate"></div>
+
+      <p class="message" id="message">Inserisci una diagnosi oppure lascia vuoto per un altro indizio.</p>
+      <form class="input-row" id="guessForm">
+        <input id="guessInput" list="diagnosisList" autocomplete="off" placeholder="Diagnosi del guasto..." />
+        <datalist id="diagnosisList"></datalist>
+        <button class="primary" type="submit">Invia diagnosi</button>
+      </form>
+
+      <section class="result-panel" id="resultPanel" aria-live="polite">
+        <h3 id="resultTitle"></h3>
+        <p id="resultText"></p>
+      </section>
+
+      <p class="footnote">Gioco dimostrativo per intrattenimento: le diagnosi sono scenari inventati da officina.</p>
+    </section>
+  </main>
+
+  <script>
+    const problemTemplates = [
+      { answer: "alternatore guasto", accepted: ["alternatore guasto", "alternatore", "guasto alternatore"], summary: "L'alternatore non carica correttamente e la batteria si scarica durante la marcia.", clues: ["Le luci diventano deboli dopo pochi chilometri.", "La spia batteria resta accesa con motore avviato.", "La tensione non supera 12,2 V a motore acceso.", "Accendendo fari e lunotto il minimo cala.", "La cinghia servizi è integra: il problema è nella ricarica elettrica."] },
+      { answer: "sensore maf sporco", accepted: ["sensore maf sporco", "maf sporco", "debimetro sporco", "sensore massa aria sporco"], summary: "Il sensore massa aria legge valori errati e la centralina dosa male carburante e aria.", clues: ["Il cliente lamenta poca potenza e consumi aumentati.", "La risposta al gas è lenta sotto i 2.000 giri.", "Il filtro aria è molto sporco.", "La diagnosi mostra valori aria aspirata incoerenti.", "Pulendo il misuratore massa aria il minimo migliora."] },
+      { answer: "dischi freno ovalizzati", accepted: ["dischi freno ovalizzati", "dischi ovalizzati", "dischi freno deformati", "dischi deformati"], summary: "I dischi freno deformati provocano vibrazione al volante e pulsazione del pedale.", clues: ["Il volante vibra solo in frenata.", "La vibrazione aumenta frenando da velocità autostradale.", "Le gomme sono equilibrate.", "Il pedale pulsa leggermente.", "Il comparatore sul disco indica fuori tolleranza laterale."] },
+      { answer: "bobina accensione difettosa", accepted: ["bobina accensione difettosa", "bobina difettosa", "bobina guasta", "bobina accensione"], summary: "Una bobina non genera scintilla corretta e il motore gira male.", clues: ["Il motore vibra molto al minimo.", "La spia motore lampeggia in accelerazione.", "La diagnosi segnala mancate accensioni su un cilindro.", "Le candele sono recenti.", "Spostando la bobina, l'errore segue la bobina."] },
+      { answer: "filtro antiparticolato intasato", accepted: ["filtro antiparticolato intasato", "dpf intasato", "fap intasato", "filtro dpf intasato"], summary: "Il filtro antiparticolato ostruito aumenta la contropressione e manda il motore in protezione.", clues: ["L'auto viene usata quasi solo in città.", "Il motore non sale bene di giri.", "Compare un messaggio antinquinamento.", "La pressione differenziale scarico è troppo alta.", "La rigenerazione non parte per livello di intasamento elevato."] },
+      { answer: "termostato bloccato aperto", accepted: ["termostato bloccato aperto", "termostato aperto", "valvola termostatica aperta", "termostato guasto"], summary: "Il termostato resta aperto e il motore fatica a raggiungere temperatura.", clues: ["Il riscaldamento abitacolo resta debole.", "La lancetta temperatura rimane bassa.", "In autostrada la temperatura scende.", "Non ci sono perdite di liquido refrigerante.", "Il manicotto del radiatore si scalda troppo presto."] },
+      { answer: "pompa carburante debole", accepted: ["pompa carburante debole", "pompa benzina debole", "pompa carburante guasta", "pompa benzina guasta"], summary: "La pompa carburante non mantiene pressione sufficiente sotto carico.", clues: ["Il cliente sente vuoti in accelerazione.", "Il problema peggiora in salita.", "A serbatoio basso il difetto è più evidente.", "La pressione carburante cala durante il test.", "Il filtro è pulito, ma la portata resta bassa."] },
+      { answer: "egr bloccata aperta", accepted: ["egr bloccata aperta", "valvola egr bloccata", "egr aperta", "valvola egr guasta"], summary: "La valvola EGR resta aperta e manda troppi gas di scarico in aspirazione.", clues: ["Il cliente nota fumo scuro.", "Il motore è pigro ai bassi giri.", "Il minimo diventa irregolare a caldo.", "La posizione EGR non segue il comando centralina.", "Limitando temporaneamente il ricircolo, il minimo migliora."] },
+      { answer: "sensore abs ruota guasto", accepted: ["sensore abs ruota guasto", "sensore abs guasto", "sensore velocità ruota guasto", "sensore ruota abs"], summary: "Un sensore ruota non invia il segnale corretto e la centralina disattiva ABS e stabilità.", clues: ["Si accendono ABS, ESP e controllo trazione.", "Il problema compare dopo una buca.", "I freni funzionano ma senza assistenza elettronica.", "La diagnosi segnala assenza segnale da una ruota.", "Il cablaggio vicino al mozzo è danneggiato."] },
+      { answer: "sonda lambda guasta", accepted: ["sonda lambda guasta", "lambda guasta", "sensore ossigeno guasto", "sonda ossigeno guasta"], summary: "La sonda lambda invia valori errati e la miscela aria-carburante viene corretta male.", clues: ["I consumi sono aumentati.", "C'è odore di benzina allo scarico.", "La spia motore resta accesa.", "Le correzioni carburante sono molto alte.", "Il segnale lambda resta quasi fisso invece di oscillare."] },
+      { answer: "motorino avviamento difettoso", accepted: ["motorino avviamento difettoso", "motorino avviamento guasto", "motorino difettoso", "motorino guasto"], summary: "Il motorino di avviamento non riesce a far girare correttamente il motore.", clues: ["Si sente un click girando la chiave.", "La batteria è carica.", "I fari non calano molto durante il tentativo.", "Battendo leggermente sul motorino a volte riparte.", "L'assorbimento del motorino è fuori specifica."] },
+      { answer: "candele usurate", accepted: ["candele usurate", "candele vecchie", "candele consumate", "candele difettose"], summary: "Le candele consumate causano avviamento difficile, strappi e combustione irregolare.", clues: ["L'avviamento a freddo è lungo.", "Il motore strappa nelle prime accelerazioni.", "Non risultano errori gravi in centralina.", "Gli elettrodi sono consumati.", "Sostituendo le candele il minimo si stabilizza."] },
+      { answer: "iniettore sporco", accepted: ["iniettore sporco", "iniettori sporchi", "iniettore intasato", "iniettori intasati"], summary: "Un iniettore sporco nebulizza male e crea combustione irregolare.", clues: ["Si avvertono vibrazioni al minimo.", "I consumi sono aumentati.", "Un cilindro lavora più povero degli altri.", "Il test ritorno iniettori è sbilanciato.", "Con pulizia specifica il difetto diminuisce."] },
+      { answer: "frizione consumata", accepted: ["frizione consumata", "frizione slitta", "frizione usurata", "disco frizione consumato"], summary: "La frizione slitta e il motore sale di giri senza trasferire bene coppia alle ruote.", clues: ["Il motore sale di giri ma l'auto accelera poco.", "Il difetto è evidente in quinta marcia.", "Si sente odore di materiale bruciato dopo le salite.", "Il punto di stacco del pedale è molto alto.", "Il test in marcia alta conferma slittamento."] },
+      { answer: "radiatore ostruito", accepted: ["radiatore ostruito", "radiatore intasato", "radiatore sporco", "radiatore tappato"], summary: "Il radiatore non dissipa bene calore e il motore tende a surriscaldarsi.", clues: ["La temperatura sale nel traffico.", "La ventola funziona regolarmente.", "Il livello liquido è corretto.", "Una parte del radiatore resta fredda.", "Il flusso interno risulta ridotto."] },
+      { answer: "compressore clima guasto", accepted: ["compressore clima guasto", "compressore aria condizionata guasto", "compressore ac guasto", "compressore clima difettoso"], summary: "Il compressore del climatizzatore non comprime il gas e l'aria resta calda.", clues: ["Il clima soffia aria calda.", "La carica gas è corretta.", "La frizione del compressore non innesta bene.", "La pressione lato alta non sale.", "Alimentazione presente ma compressione assente."] },
+      { answer: "supporto motore rotto", accepted: ["supporto motore rotto", "supporto motore guasto", "supporto motore ceduto", "silent block motore rotto"], summary: "Un supporto motore ceduto lascia muovere troppo il gruppo motore-cambio.", clues: ["Si sentono colpi passando da accelerazione a rilascio.", "Al minimo si percepiscono vibrazioni nell'abitacolo.", "Il motore si muove molto aprendo il gas da fermo.", "Non ci sono errori in centralina.", "Un supporto presenta gomma lacerata."] },
+      { answer: "cinghia servizi usurata", accepted: ["cinghia servizi usurata", "cinghia servizi", "cinghia servizi consumata", "cinghia ausiliaria usurata"], summary: "La cinghia servizi slitta o si consuma e genera fischi o accessori rumorosi.", clues: ["Si sente un fischio all'avviamento.", "Il rumore aumenta accendendo il climatizzatore.", "La cinghia mostra crepe visibili.", "Il tendicinghia oscilla più del normale.", "Spruzzando poca acqua il rumore cambia subito."] },
+      { answer: "perdita liquido refrigerante", accepted: ["perdita liquido refrigerante", "perdita refrigerante", "perdita liquido", "perdita antigelo"], summary: "Una perdita nel circuito fa calare il livello e può portare a surriscaldamento.", clues: ["Il cliente rabbocca liquido ogni settimana.", "C'è odore dolciastro dopo il parcheggio.", "Sotto l'auto compare una macchia colorata.", "Il test pressione circuito evidenzia calo.", "Vicino a un manicotto si vedono residui cristallizzati."] },
+      { answer: "sensore temperatura guasto", accepted: ["sensore temperatura guasto", "sensore temperatura difettoso", "sensore temperatura motore", "sensore temperatura acqua guasto"], summary: "Il sensore temperatura invia valori sbagliati e altera ventola, miscela e indicatore.", clues: ["La lancetta temperatura salta in modo improvviso.", "La ventola parte anche a motore freddo.", "La diagnosi mostra temperatura irrealistica.", "Il liquido è al livello corretto.", "Scollegando il sensore il comportamento cambia subito."] },
+      { answer: "valvola pcv bloccata", accepted: ["valvola pcv bloccata", "pcv bloccata", "valvola recupero vapori guasta"], summary: "La valvola PCV altera la ventilazione del basamento e causa minimo irregolare o consumo olio.", clues: ["Il minimo oscilla soprattutto a caldo.", "Togliendo il tappo olio il motore cambia rumore.", "Si nota consumo olio superiore al solito.", "Non ci sono mancate accensioni registrate.", "La valvola recupero vapori resta bloccata."] },
+      { answer: "turbina con geometria bloccata", accepted: ["turbina con geometria bloccata", "geometria turbina bloccata", "geometria variabile bloccata", "turbo bloccato"], summary: "La geometria variabile del turbo non si muove bene e crea sovra o sotto pressione.", clues: ["La spinta arriva a scatti.", "A volte l'auto entra in protezione.", "La pressione turbo richiesta non coincide con quella reale.", "I tubi depressione sono integri.", "L'attuatore fatica a muovere la geometria."] },
+      { answer: "debimetro guasto", accepted: ["debimetro guasto", "sensore maf guasto", "maf guasto"], summary: "Il debimetro invia letture errate anche se pulito.", clues: ["L'auto è fiacca in tutto l'arco di giri.", "Staccando il sensore il motore sembra migliorare.", "Il filtro aria è pulito.", "I valori aria restano fuori scala.", "La pulizia non cambia il difetto."] },
+      { answer: "corpo farfallato sporco", accepted: ["corpo farfallato sporco", "farfalla sporca", "corpo farfallato da pulire"], summary: "Il corpo farfallato sporco altera il passaggio aria al minimo.", clues: ["Il minimo scende troppo quando ci si ferma.", "Il motore tende a spegnersi in manovra.", "Non ci sono perdite aspirazione evidenti.", "La farfalla presenta deposito nero sul bordo.", "Dopo pulizia e adattamento il minimo torna stabile."] },
+      { answer: "pompa acqua guasta", accepted: ["pompa acqua guasta", "pompa acqua rotta", "pompa acqua difettosa"], summary: "La pompa acqua non fa circolare bene il refrigerante.", clues: ["La temperatura sale rapidamente.", "Il radiatore resta freddo anche con motore caldo.", "Il riscaldamento abitacolo è discontinuo.", "Il termostato apre correttamente.", "La girante della pompa è danneggiata."] },
+      { answer: "cuscinetto ruota rumoroso", accepted: ["cuscinetto ruota rumoroso", "cuscinetto ruota guasto", "mozzo rumoroso"], summary: "Un cuscinetto ruota usurato produce ronzio che varia con velocità e carico laterale.", clues: ["Si sente un ronzio crescente con la velocità.", "Il rumore cambia leggermente in curva.", "Le gomme non sono scalinate.", "Sollevando l'auto si percepisce gioco al mozzo.", "Ruotando la ruota si sente ruvidità."] },
+      { answer: "ammortizzatori scarichi", accepted: ["ammortizzatori scarichi", "ammortizzatori usurati", "ammortizzatore scarico"], summary: "Gli ammortizzatori non controllano più bene il movimento della carrozzeria.", clues: ["L'auto rimbalza dopo i dossi.", "In frenata il muso affonda molto.", "Le gomme hanno consumo irregolare.", "Non ci sono giochi evidenti nei bracci.", "Il test sospensioni mostra efficienza bassa."] },
+      { answer: "convergenza fuori regolazione", accepted: ["convergenza fuori regolazione", "convergenza errata", "assetto fuori regolazione"], summary: "L'assetto ruote è fuori valore e consuma male gli pneumatici.", clues: ["L'auto tira da un lato.", "Il volante resta leggermente storto.", "Le gomme anteriori si consumano sul bordo.", "Non ci sono bracci piegati visibili.", "Il banco assetto mostra convergenza fuori tolleranza."] },
+      { answer: "batteria scarica", accepted: ["batteria scarica", "batteria debole", "batteria esausta"], summary: "La batteria non ha spunto sufficiente per l'avviamento.", clues: ["L'avviamento è lento al mattino.", "Le luci quadro si abbassano girando la chiave.", "Con booster l'auto parte subito.", "L'alternatore carica correttamente.", "Il test batteria segnala spunto insufficiente."] },
+      { answer: "fusibile bruciato", accepted: ["fusibile bruciato", "fusibile guasto", "fusibile interrotto"], summary: "Un fusibile interrotto blocca il circuito interessato.", clues: ["Un accessorio smette di funzionare all'improvviso.", "Il componente funziona se alimentato direttamente.", "Non arrivano 12 V al connettore.", "Il cablaggio non mostra tagli.", "Il fusibile dedicato è aperto."] },
+      { answer: "relè pompa carburante guasto", accepted: ["relè pompa carburante guasto", "rele pompa carburante guasto", "relè benzina guasto"], summary: "Il relè interrompe l'alimentazione alla pompa carburante.", clues: ["A volte l'auto non parte.", "Non si sente il ronzio della pompa al quadro.", "La pompa funziona alimentata direttamente.", "Il fusibile è integro.", "Il relè non chiude sempre il contatto."] },
+      { answer: "sensore albero motore guasto", accepted: ["sensore albero motore guasto", "sensore giri guasto", "sensore crank guasto"], summary: "Il sensore giri non legge correttamente e il motore può spegnersi o non avviarsi.", clues: ["Il motore si spegne a caldo.", "Dopo alcuni minuti riparte.", "Durante il difetto il contagiri resta a zero.", "Non arriva segnale giri in centralina.", "Il sensore perde segnale quando si scalda."] },
+      { answer: "sensore camme guasto", accepted: ["sensore camme guasto", "sensore albero a camme guasto", "sensore fase guasto"], summary: "Il sensore camme non sincronizza bene iniezione e accensione.", clues: ["L'avviamento è lungo ma poi il motore parte.", "La spia motore è accesa.", "La diagnosi segnala errore fase.", "Il cablaggio sensore è integro.", "Il segnale camme è intermittente."] },
+      { answer: "catalizzatore ostruito", accepted: ["catalizzatore ostruito", "catalizzatore intasato", "catalizzatore tappato"], summary: "Il catalizzatore ostruito limita lo scarico e soffoca il motore.", clues: ["L'auto perde potenza ad alti giri.", "Lo scarico diventa molto caldo.", "La pressione contro scarico è elevata.", "Il turbo lavora correttamente.", "Staccando temporaneamente a monte lo scarico migliora."] },
+      { answer: "pastiglie freno finite", accepted: ["pastiglie freno finite", "pastiglie finite", "pastiglie freno consumate"], summary: "Le pastiglie consumate riducono la frenata e possono far rumore metallico.", clues: ["Si sente un fischio metallico in frenata.", "La frenata è più lunga del solito.", "Il livello liquido freni è sceso.", "Il disco presenta rigature leggere.", "Il materiale d'attrito è quasi assente."] },
+      { answer: "olio cambio basso", accepted: ["olio cambio basso", "livello olio cambio basso", "olio trasmissione basso"], summary: "Il livello basso dell'olio cambio causa innesti duri e rumorosità.", clues: ["Le marce entrano con difficoltà.", "A caldo il difetto peggiora.", "Si nota trasudazione dalla scatola cambio.", "La frizione stacca correttamente.", "Il livello olio cambio è sotto specifica."] },
+      { answer: "convertitore di coppia difettoso", accepted: ["convertitore di coppia difettoso", "convertitore coppia guasto", "convertitore automatico guasto"], summary: "Il convertitore non trasferisce coppia in modo fluido e crea vibrazioni o slittamenti.", clues: ["Il cambio automatico vibra a velocità costante.", "I giri oscillano senza cambiare marcia.", "L'olio cambio è scuro.", "Non risultano errori motore.", "Il test stall evidenzia valori fuori norma."] },
+      { answer: "sensore pressione pneumatici guasto", accepted: ["sensore pressione pneumatici guasto", "tpms guasto", "sensore tpms guasto"], summary: "Un sensore TPMS non trasmette più la pressione ruota.", clues: ["Il quadro segnala pressione non disponibile.", "Le gomme sono gonfiate correttamente.", "La spia resta dopo il reset.", "Un sensore non risponde allo strumento.", "La batteria interna del sensore è scarica."] },
+      { answer: "serratura portiera guasta", accepted: ["serratura portiera guasta", "attuattore serratura guasto", "attuatore serratura guasto"], summary: "L'attuatore serratura non blocca o sblocca la portiera.", clues: ["Una portiera non si chiude col telecomando.", "Le altre serrature funzionano.", "Si sente un click debole nella portiera.", "Il cablaggio porta è integro.", "L'attuatore interno non completa la corsa."] },
+      { answer: "alzavetro rotto", accepted: ["alzavetro rotto", "alzavetro guasto", "meccanismo alzavetro rotto"], summary: "Il meccanismo alzavetro non muove più correttamente il cristallo.", clues: ["Il vetro scende ma non risale.", "Si sente il motore girare nella portiera.", "Il vetro resta inclinato.", "Il pulsante riceve alimentazione.", "Il cavo del meccanismo è spezzato."] },
+      { answer: "tubo intercooler fessurato", accepted: ["tubo intercooler fessurato", "manicotto intercooler rotto", "tubo turbo fessurato"], summary: "Una perdita nel circuito turbo fa calare pressione e aumenta fumo.", clues: ["Si sente un soffio in accelerazione.", "Il motore fuma nero sotto carico.", "La pressione turbo reale resta bassa.", "Il filtro aria è pulito.", "Un manicotto presenta una fessura oleosa."] },
+      { answer: "guarnizione testata bruciata", accepted: ["guarnizione testata bruciata", "guarnizione testa bruciata", "guarnizione testata"], summary: "La guarnizione testata lascia comunicare circuito acqua, olio o cilindri.", clues: ["Il liquido refrigerante cala senza perdita esterna evidente.", "Si formano bolle nella vaschetta.", "Il motore tende a surriscaldarsi.", "Il test CO2 nel refrigerante è positivo.", "Lo scarico produce vapore bianco persistente."] },
+      { answer: "tappo serbatoio difettoso", accepted: ["tappo serbatoio difettoso", "tappo carburante guasto", "tappo benzina difettoso"], summary: "Il tappo non sigilla e genera errore nel sistema vapori carburante.", clues: ["La spia motore compare dopo il rifornimento.", "Non ci sono problemi di marcia.", "La diagnosi segnala piccola perdita EVAP.", "Il tubo vapori è integro.", "La guarnizione del tappo è rovinata."] }
+    ];
+
+    const vehicles = [
+      "utilitaria benzina", "SUV diesel", "city car", "berlina benzina", "station wagon diesel",
+      "monovolume", "compatta benzina", "furgone diesel", "crossover automatico", "sportiva benzina",
+      "ibrida compatta", "pickup diesel", "familiare benzina", "coupé", "van commerciale",
+      "city SUV", "auto GPL", "diesel Euro 6", "benzina turbo", "microcar"
+    ];
+
+    const rankLevels = [
+      { name: "Apprendista", min: 0, next: 3 },
+      { name: "Aiuto meccanico", min: 3, next: 6 },
+      { name: "Tecnico officina", min: 6, next: 10 },
+      { name: "Capo meccanico", min: 10, next: 15 },
+      { name: "Specialista diagnosi", min: 15, next: 22 },
+      { name: "Maestro officina", min: 22, next: 30 },
+      { name: "Leggenda del banco prova", min: 30, next: 30 }
+    ];
+
+    const extraDiagnoses = [
+      "filtro aria intasato", "sensore pressione rail guasto", "regolatore pressione carburante guasto",
+      "tubo depressione rotto", "valvola wastegate bloccata", "scambiatore egr ostruito",
+      "sensore pressione turbo guasto", "sensore pedale acceleratore guasto", "sensore freno guasto",
+      "centralina motore difettosa", "massa elettrica ossidata", "cablaggio iniettori danneggiato",
+      "pompa olio debole", "bulbo pressione olio guasto", "sensore livello olio guasto",
+      "ventola radiatore guasta", "resistenza ventola guasta", "tappo vaschetta difettoso",
+      "manicotto radiatore crepato", "radiatore riscaldamento ostruito", "rubinetto riscaldamento bloccato",
+      "giunto omocinetico rumoroso", "braccetto sospensione usurato", "testina sterzo usurata",
+      "scatola sterzo rumorosa", "pompa servosterzo guasta", "liquido freni vecchio",
+      "pinza freno bloccata", "cilindretto freno guasto", "cavo freno a mano bloccato",
+      "sensore parcheggio guasto", "telecamera posteriore guasta", "lampadina stop bruciata",
+      "interruttore stop guasto", "motorino tergicristallo guasto", "pompa lavavetri guasta",
+      "resistenza abitacolo guasta", "ventola abitacolo guasta", "filtro abitacolo intasato",
+      "evaporatore clima ostruito", "condensatore clima forato", "sensore pressione clima guasto",
+      "frizione compressore clima guasta", "cambio automatico in protezione", "sensore posizione cambio guasto",
+      "supporto cambio rotto", "semiassi usurati", "volano bimassa usurato",
+      "cavo frizione allungato", "cilindro maestro frizione guasto", "cilindro secondario frizione guasto",
+      "bobina relè accensione guasta", "antenna immobilizer guasta", "chiave non riconosciuta",
+      "modulo comfort guasto", "alternatore rumoroso", "tendicinghia rumoroso",
+      "puleggia albero motore rotta", "sensore livello carburante guasto", "galleggiante serbatoio bloccato",
+      "pompa adblue guasta", "iniettore adblue ostruito", "sensore nox guasto",
+      "catalizzatore scr inefficiente", "valvola canister bloccata", "tubo evap crepato"
+    ];
+
+    function createCases() {
+      const list = [];
+      for (let i = 0; i < 100; i++) {
+        const template = problemTemplates[i % problemTemplates.length];
+        const vehicle = vehicles[i % vehicles.length];
+        const year = 2010 + (i % 15);
+        const clientNumber = String(i + 1).padStart(3, "0");
+        list.push({
+          name: `Cliente ${clientNumber} - ${vehicle}, ${year}`,
+          answer: template.answer,
+          accepted: template.accepted,
+          summary: template.summary,
+          clues: template.clues.map((clue, index) => index === 0 ? `Cliente ${clientNumber}: ${clue}` : clue)
+        });
+      }
+      return list;
+    }
+
+    const cases = createCases();
+    const validDiagnoses = [...new Set([
+      ...problemTemplates.flatMap(problem => [problem.answer, ...problem.accepted]),
+      ...extraDiagnoses
+    ])].sort((a, b) => a.localeCompare(b, "it"));
+
+    const storageKey = "motorle-stats-v3";
+    let currentIndex = 0;
+    let revealed = 1;
+    let attempts = [];
+    let finished = false;
+
+    const $ = selector => document.querySelector(selector);
+
+    function normalize(value) {
+      return value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function loadStats() {
+      try {
+        return JSON.parse(localStorage.getItem(storageKey)) || { played: 0, wins: 0, streak: 0 };
+      } catch {
+        return { played: 0, wins: 0, streak: 0 };
+      }
+    }
+
+    function saveStats(stats) {
+      localStorage.setItem(storageKey, JSON.stringify(stats));
+      renderStats();
+    }
+
+    function getRank(streak) {
+      let rank = rankLevels[0];
+      for (const level of rankLevels) {
+        if (streak >= level.min) rank = level;
+      }
+      return rank;
+    }
+
+    function renderStats() {
+      const stats = loadStats();
+      const rank = getRank(stats.streak);
+      const previous = rank.min;
+      const next = rank.next;
+      const progress = next === previous ? 100 : Math.min(100, Math.round(((stats.streak - previous) / (next - previous)) * 100));
+
+      $("#played").textContent = stats.played;
+      $("#wins").textContent = stats.wins;
+      $("#streak").textContent = stats.streak;
+      $("#accuracy").textContent = stats.played ? Math.round((stats.wins / stats.played) * 100) + "%" : "0%";
+      $("#rankName").textContent = rank.name;
+      $("#rankNext").textContent = next === previous ? `${stats.streak} diagnosi` : `${stats.streak} / ${next}`;
+      $("#streakFill").style.width = `${progress}%`;
+    }
+
+    function renderOptions() {
+      $("#caseSelect").innerHTML = cases.map((item, index) => `<option value="${index}">${item.name}</option>`).join("");
+      $("#diagnosisList").innerHTML = validDiagnoses.map(item => `<option value="${item}"></option>`).join("");
+    }
+
+    function renderGame() {
+      const item = cases[currentIndex];
+      $("#caseName").textContent = item.name;
+      $("#caseSelect").value = String(currentIndex);
+      $("#attemptText").textContent = `${attempts.length} / ${item.clues.length} controlli`;
+
+      $("#clues").innerHTML = item.clues.map((clue, index) => {
+        const visible = index < revealed;
+        return `<div class="clue ${visible ? "" : "locked"}">${visible ? clue : "Indizio bloccato"}</div>`;
+      }).join("");
+
+      $("#attempts").innerHTML = attempts.map(attempt => {
+        return `<span class="attempt ${attempt.correct ? "good" : ""}">${attempt.text}</span>`;
+      }).join("");
+    }
+
+    function setMessage(text, type = "") {
+      $("#message").className = "message" + (type ? ` ${type}` : "");
+      $("#message").textContent = text;
+    }
+
+    function revealNext() {
+      const item = cases[currentIndex];
+      if (revealed < item.clues.length) {
+        revealed++;
+        renderGame();
+        return true;
+      }
+      return false;
+    }
+
+    function finishGame(won) {
+      const item = cases[currentIndex];
+      const stats = loadStats();
+
+      finished = true;
+      revealed = item.clues.length;
+      $("#guessInput").disabled = true;
+      $("#guessForm button").disabled = true;
+
+      stats.played++;
+      if (won) {
+        stats.wins++;
+        stats.streak++;
+      } else {
+        stats.streak = 0;
+      }
+
+      saveStats(stats);
+
+      $("#resultTitle").textContent = won ? "Riparazione trovata" : "Diagnosi mancata";
+      $("#resultText").textContent = `Risposta: ${item.answer}. ${item.summary}`;
+      $("#resultPanel").classList.add("open");
+
+      const rank = getRank(stats.streak);
+      setMessage(
+        won ? `Bel colpo: ora sei ${rank.name}.` : "Fine controlli: il capo officina rivela il guasto.",
+        won ? "success" : "error"
+      );
+
+      renderGame();
+    }
+
+    function submitGuess(raw) {
+      if (finished) return;
+
+      const item = cases[currentIndex];
+      const guess = normalize(raw);
+
+      if (!guess) {
+        const revealedSomething = revealNext();
+        setMessage(
+          revealedSomething ? "Hai chiesto un altro controllo senza consumare un tentativo." : "Non ci sono altri indizi: prova una diagnosi.",
+          revealedSomething ? "" : "error"
+        );
+        return;
+      }
+
+      const allAccepted = cases.flatMap(item => item.accepted.map(normalize));
+      const allValid = validDiagnoses.map(normalize);
+
+      if (!allAccepted.includes(guess) && !allValid.includes(guess)) {
+        setMessage("Seleziona una diagnosi valida dalla barra di ricerca oppure lascia vuoto.", "error");
+        return;
+      }
+
+      const correct = item.accepted.map(normalize).includes(guess);
+      attempts.push({ text: raw.trim(), correct });
+      $("#guessInput").value = "";
+
+      if (correct) {
+        finishGame(true);
+        return;
+      }
+
+      if (attempts.length >= item.clues.length) {
+        finishGame(false);
+        return;
+      }
+
+      revealNext();
+      setMessage("Non è quello: nuovo indizio sul banco prova.", "error");
+    }
+
+    function resetGame(index = currentIndex) {
+      currentIndex = Number(index);
+      revealed = 1;
+      attempts = [];
+      finished = false;
+
+      $("#guessInput").disabled = false;
+      $("#guessForm button").disabled = false;
+      $("#guessInput").value = "";
+      $("#resultPanel").classList.remove("open");
+
+      setMessage("Inserisci una diagnosi oppure lascia vuoto per un altro indizio.");
+      renderGame();
+      $("#guessInput").focus();
+    }
+
+    $("#guessForm").addEventListener("submit", event => {
+      event.preventDefault();
+      submitGuess($("#guessInput").value);
+    });
+
+    $("#archiveToggle").addEventListener("click", () => {
+      $("#archivePanel").classList.toggle("open");
+    });
+
+    $("#statsJump").addEventListener("click", () => {
+      $("#statsPanel").scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+
+    $("#caseSelect").addEventListener("change", event => resetGame(event.target.value));
+    $("#newCase").addEventListener("click", () => resetGame((currentIndex + 1) % cases.length));
+
+    $("#resetStats").addEventListener("click", () => {
+      saveStats({ played: 0, wins: 0, streak: 0 });
+      setMessage("Statistiche officina azzerate.");
+    });
+
+    $("#menuButton").addEventListener("click", () => $("#menuDrawer").classList.toggle("open"));
+    $("#closeMenu").addEventListener("click", () => $("#menuDrawer").classList.remove("open"));
+
+    renderOptions();
+    renderStats();
+    resetGame(0);
+  </script>
+</body>
+</html>
